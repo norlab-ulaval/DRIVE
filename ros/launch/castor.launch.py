@@ -4,7 +4,6 @@ import yaml
 from ament_index_python import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
-from launch.actions import ExecuteProcess
 
 from drive_ros.dataset_utils import resolve_dataset_directory
 
