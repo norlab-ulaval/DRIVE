@@ -1,5 +1,7 @@
 twist_mux_node:
   ros__parameters:
+    # The simulation demo uses geometry_msgs/msg/Twist.
+    use_stamped: false
     topics:
       drive:
         topic: cmd_drive
