@@ -1,0 +1,30 @@
+# DRIVE (ICRA 2024) replication demo image, layered on the upstream image built from .devcontainer/Dockerfile.
+#
+# 1) Upstream image (unmodified .devcontainer/Dockerfile, target prod, as docker-compose.yml does):
+#   docker build --target prod --build-arg ROS_DISTRO=humble --build-arg RMW_IMPLEMENTATION=rmw_fastrtps_cpp \
+#     --build-arg USERNAME=drive -f .devcontainer/Dockerfile -t osrr/norlab-ulaval__drive:upstream .
+# 2) Demo image:
+#   docker build -f docker/Dockerfile.demo -t osrr/norlab-ulaval__drive:demo .
+# 3) Run (both parts, ~3 min, headless, CPU only):
+#   docker run --rm --cpus=3 -e ROS_DOMAIN_ID=436 --name osrr_drive osrr/norlab-ulaval__drive:demo
+#   Part A: offline re-evaluation of the paper's motion models (naive / powertrain / slip-based BLR, convergence)
+#           on the six published DRIVE dataframes, with the authors' BLR code from the DRIVE-article tag.
+#   Part B: the current DRIVE ROS 2 protocol (sim_demo.launch.py: twist_mux + drive_ros_bridge + point_mass_sim +
+#           p_controller) driven by a scripted operator (geofence, 15 random 6-s steps, back-to-geofence).
+#   Single parts: append `eval` or `sim` to the docker run command.
+ARG BASE=osrr/norlab-ulaval__drive:upstream
+FROM ${BASE}
+
+# Authors' original paper code (model training), tag DRIVE-article = commit 1468010
+RUN git clone -q --depth 1 -b DRIVE-article https://github.com/norlab-ulaval/DRIVE.git /home/ws/drive_article \
+    && test "$(git -C /home/ws/drive_article rev-parse --short=7 HEAD)" = "1468010"
+
+# Published DRIVE datasets (Norlab wiki "DRIVE-datasets"; presigned S3 links, plain http:// is refused -> https)
+COPY --chown=drive:drive docker/fetch_datasets.sh /home/ws/docker/fetch_datasets.sh
+RUN bash /home/ws/docker/fetch_datasets.sh /home/ws/paper_datasets
+
+COPY --chown=drive:drive docker/ /home/ws/docker/
+ENV PYTHONPATH=/home/ws/drive_article MPLBACKEND=Agg \
+    FASTRTPS_DEFAULT_PROFILES_FILE=/home/ws/docker/fastdds.xml FASTDDS_DEFAULT_PROFILES_FILE=/home/ws/docker/fastdds.xml
+ENTRYPOINT ["/bin/bash", "/home/ws/docker/run_demo.bash"]
+CMD ["all"]

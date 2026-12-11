@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fast DDS profile for the replication demo: with the default RTPS port mapping (7400 + 250*domain)
+     ROS_DOMAIN_ID > 232 (the replication uses 436) overflows the UDP port range ("Calculated port number is
+     too high"). domainIDGain=100 keeps ports < 65535 up to domain ~580. All participants that should talk to
+     each other must use this profile (FASTRTPS_DEFAULT_PROFILES_FILE is set in docker/Dockerfile.demo). -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <participant profile_name="default_participant" is_default_profile="true">
+    <rtps>
+      <port>
+        <portBase>7400</portBase>
+        <domainIDGain>100</domainIDGain>
+        <participantIDGain>2</participantIDGain>
+      </port>
+    </rtps>
+  </participant>
+</profiles>
